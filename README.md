@@ -9,7 +9,9 @@ Le Siummate del Disgraz è una dashboard interattiva e futuristica per la gestio
 * Filtro per titolo (anche originale/giapponese) con normalizzazione dei caratteri.
    * Ricerca specifica per nomi dei personaggi.
    * Filtro multi-genere con logica "AND" e raggruppamento alfabetico nella sidebar.
-* Hover Effetti "Pro": Passando il mouse sulle card, appaiono la lista dei personaggi, lo studio di animazione e i dettagli tecnici.
+* Hover Effetti "Pro": Passando il mouse su una card il bordo neon ruota, la copertina esce a sinistra e i personaggi a destra.
+* Commenti al voto: la parte tra parentesi di `rating_personale`, per esempio `7/10 (voglio la stagione 2)`, appare nella card.
+* Sola lettura: a server spento la lista si vede lo stesso, ma non si può modificare.
 * Action Menu: Un pulsante fluttuante in stile "Cyberpunk" che permette di:
     * Aggiungere nuovi anime.
     * Modificare i dati esistenti tramite una finestra modale centrale.
@@ -58,8 +60,9 @@ Per far funzionare l'app, devi avere due terminali aperti contemporaneamente.
 * index.html: Struttura della pagina e della sidebar.
 * main.js: Logica di filtraggio, fetch API e gestione modale.
 * style.css: Il "cuore" grafico (neon, scrollbar futuristiche, grid layout).
+* fonts/: Barlow Condensed (licenza OFL), servito in locale.
 * app.py: Server Flask per le operazioni CRUD sul JSON.
-* anime.json: Il tuo prezioso database di anime.
+* anime.json: Il tuo prezioso database di anime. Anno, episodi, studi e generi mancanti vengono da MyAnimeList, tramite [anime-offline-database](https://github.com/manami-project/anime-offline-database) (ODbL) e [anime-dataset](https://github.com/meesvandongen/anime-dataset).
 
 <br>
 

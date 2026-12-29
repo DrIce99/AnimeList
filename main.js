@@ -1,248 +1,22 @@
-const animeContainer = document.getElementById("anime-container");
-const searchBar = document.getElementById("searchName");
-const searchChar = document.getElementById("searchCharre");
+const API = 'http://127.0.0.1:5000/api/anime';
 
+const $ = (id) => document.getElementById(id);
+const animeContainer = $('anime-container');
+const searchBar = $('searchName');
+const searchChar = $('searchCharre');
+const sortRating = $('sortRating');
+const colorPicker = $('themeColor');
 const menuContainer = document.querySelector('.action-menu-container');
 const mainBtn = document.querySelector('.main-action-btn');
 
-const editModal = document.getElementById('editModal');
-const editableContainer = document.getElementById('editFormContainer');
-let animeInModifica = null;
-let editSelectedGenres = [];
+const listaAnime = [];        // anime.id = posizione nel JSON, usata da Flask come ID
+let soloLettura = false;
+let animeInModifica = null;   // id dell'anime aperto nella modale
+let azioneCorrente = 'modifica';
 
-const addModal = document.getElementById('addModal');
+/* ---------- generi: priorità e colori ---------- */
 
-const listaAnime = [];
-
-let addOnce = false;
-
-let animeSelezionato = null;
-
-const colorPicker = document.getElementById("themeColor");
-const saved = localStorage.getItem('selectedContainer') || 'none';
-document.querySelector(`input[name="mainContainer"][value="${saved}"]`).checked = true;
-document.querySelector(`input[name="mainContainer"][value="${saved}"]`).dispatchEvent(new Event('change'));
-
-document.getElementById("sortRating").addEventListener("change", applyFilters);
-
-window.addEventListener('load', () => {
-    const loader = document.getElementById('loader');
-    loader.classList.add('hidden');
-});
-
-function normalizeText(text) {
-  return text
-    .toLowerCase()
-    .replace(/ō/g, "ou")  // o lunga
-    .replace(/ū/g, "uu")  // u lunga (opzionale, se vuoi gestire anche questa)
-    .replace(/ā/g, "aa")  // a lunga
-    .replace(/ī/g, "ii")  // i lunga
-    .replace(/ē/g, "ee"); // e lunga
-}
-
-fetch('http://127.0.0.1:5000/api/anime')
-  .then((res) => res.json())
-  .then((data) => {
-    // 1. SVUOTA L'ARRAY GLOBALE (Fondamentale!)
-    listaAnime.length = 0; 
-
-    // 2. POPOLA L'ARRAY CON I NUOVI DATI
-    data.forEach((anime, index) => {
-      // Usiamo l'indice originale del JSON come ID per Flask
-      anime.id = index; 
-      listaAnime.push(anime);
-    });
-
-    // 3. DISEGNA LA DASHBOARD
-    elaborate(listaAnime);
-    updateAnimeCount(listaAnime.length);
-  })
-  .catch(err => console.error("Errore fetch:", err));
-
-listaAnime.forEach((anime, i) => {
-  if (anime.id === undefined) anime.id = i; // ID fisso
-});
-
-function elaborate(data) {
-  // let temp;
-  // temp.innerHTML = data.nome;
-  // animeContainer.push(temp);
-
-  animeContainer.innerHTML = "";
-
-  data.forEach((anime, i) => {
-    
-
-    let color;
-    let imgcolor;
-    let highestPriority = -1;
-    let selectedGenre = "";
-
-    anime.generi.forEach(g => {
-      const genreName = g.genere;
-      const priority = genrePriority[genreName] ?? -1;
-      if (priority > highestPriority) {
-        highestPriority = priority;
-        selectedGenre = genreName;
-      }
-    });
-
-    // Ora assegna il colore in base al selectedGenre
-    switch (selectedGenre) {
-      case "Azione": color = "bg-green-box"; imgcolor = "bgimg-green-box"; break;
-      case "Sci-Fi": color = "bg-blue-box"; imgcolor = "bgimg-blue-box"; break;
-      case "Ecchi":
-      case "Harem": color = "bg-pink-box"; imgcolor = "bgimg-pink-box"; break;
-      case "Avventura": color = "bg-brown-box"; imgcolor = "bgimg-brown-box"; break;
-      case "Scolastico": color = "bg-red-box"; imgcolor = "bgimg-red-box"; break;
-      case "Horror":
-      case "Gore":
-      case "Mistero": color = "bg-white-box"; imgcolor = "bgimg-white-box"; break;
-      case "Storico":
-      case "Guerra":
-      case "Militari": color = "bg-yellow-box"; imgcolor = "bgimg-yellow-box"; break;
-      case "Romantico":
-      case "Sentimentale": color = "bg-purple-box"; imgcolor = "bgimg-purple-box"; break;
-      case "Sport": color = "bg-light-blue-box"; imgcolor = "bgimg-light-blue-box"; break;
-      case "Isekai": color = "bg-bluerple-box"; imgcolor = "bgimg-bluerple-box"; break;
-      case "Mecha": color = "bg-orange-box"; imgcolor = "bgimg-orange-box"; break;
-      case "Fantasy": color = "bg-greenblue-box"; imgcolor = "bgimg-greenblue-box"; break;
-      case "Shounen": color = "bg-bluerange-box"; imgcolor = "bgimg-bluerange-box"; break;
-      default: color = "bg-gray-box"; imgcolor = "bgimg-gray-box";
-    }
-    
-    console.log(data['id'])
-    let temp = document.createElement("div");
-    let genre = `<div class="card-description">`;
-    anime.generi.forEach((genere, j) => {
-      genre += genere.genere
-      if (j < (anime.generi.length - 1)) {
-        genre += ", "
-      }
-    });
-    genre += `</div>`;
-    const rating = anime.rating_personale.split("/")[0];
-    // console.log(genre);
-    temp.innerHTML =
-      `<div class="card" id="${i}">
-        <div class="image invisible"><button class="draw ${imgcolor}"><img src="${anime.copertina}"></button>
-          <div class="character-list-wrapper invisible">
-            <div class="character-list-border ${color}">
-                <h4>Personaggi</h4>
-                <ul>
-                  ${anime.personaggi.map(char => `<li>${char.character}</li>`).join('')}
-                </ul>
-            </div>
-          </div>
-        </div>
-        <div class="container-card ${color}" onclick="apriModifica(${anime.id})">
-          <div class="card-title">${anime.nome}</div>
-          <div class="card-description subtitle">${anime.nome_originale}</div>
-          <div class="card-description invisible" style="text-align: right">Anno: ${anime.anno_uscita}</div>
-          <div class="card-description switch" style="text-align: right">${anime.anno_uscita}</div>
-          <div class="card-description invisible">Generi: ${genre}</div>
-          <div class="card-description switch">${genre}</div>
-          <div class="card-description invisible" >Episodi: ${anime.episodi}</div>
-          <div class="card-description invisible" >Studio: ${anime.studio}</div>
-          <div class="card-description double switch">
-            <div class="card-description">${anime.studio}</div>
-            <div class="card-description">${anime.episodi}</div>
-          </div>
-          <div class="card-description" style="text-align: right">${rating}/10</div>
-        </div>
-      </div>
-      <br />`;
-    animeContainer.appendChild(temp);
-  });
-}
-
-// ricerca
-// searchBar.addEventListener("keyup", (e) => {
-//   const input = normalizeText(e.target.value.toLowerCase());
-
-//   const generi = listaAnime.filter(data => {
-//     const matchNome = data.nome.toLowerCase().includes(input);
-//     const matchOriginale = data.nome_originale.toLowerCase().includes(input);
-//     return matchNome || matchOriginale;
-//   });
-
-//   console.log(generi.length);
-//   animeContainer.innerHTML = "";
-//   elaborate(generi);
-//   updateAnimeCount(generi.length);
-// });
-
-// searchChar.addEventListener("keyup", (e) => {
-//   const input = e.target.value.toLowerCase();
-
-//   const characters = listaAnime.filter(data => {
-//     return data.personaggi.some(gen => 
-//       gen.character.toLowerCase().startsWith(input)
-//     );
-//   });
-
-//   console.log(characters.length);
-//   animeContainer.innerHTML = "";
-//   elaborate(characters);
-//   updateAnimeCount(characters.length);
-// });
-
-function applyFilters() {
-  const nameInput = normalizeText(searchBar.value);
-  const charInput = searchChar.value.toLowerCase();
-  const selectedGenres = Array.from(document.querySelectorAll(".genre-checkbox:checked"))
-    .map(cb => cb.value.toLowerCase());
-
-    
-  const sortType = document.getElementById("sortRating").value;
-
-  const filtrati = listaAnime.filter(anime => {
-    // 1. Filtro Nome
-    const matchNome = normalizeText(anime.nome).includes(nameInput) ||
-      normalizeText(anime.nome_originale).includes(nameInput);
-
-    // 2. Filtro Personaggi
-    const matchChar = charInput === "" || anime.personaggi.some(c =>
-      c.character.toLowerCase().includes(charInput)
-    );
-
-    // 3. Filtro Generi (AND logic: deve averli tutti)
-    const animeGenres = anime.generi.map(g => g.genere.toLowerCase());
-    const matchGenres = selectedGenres.every(gen => animeGenres.includes(gen));
-
-    
-    return matchNome && matchChar && matchGenres;
-  });
-  
-  if (sortType) {
-    filtrati.sort((a, b) => {
-
-      const ratingA = parseFloat((a.rating_personale || "0").split("/")[0]);
-      const ratingB = parseFloat((b.rating_personale || "0").split("/")[0]);
-
-      if (sortType === "desc") {
-        return ratingB - ratingA; // migliori prima
-      } else {
-        return ratingA - ratingB; // peggiori prima
-      }
-
-    });
-  }
-  
-  animeContainer.innerHTML = "";
-  elaborate(filtrati);
-  updateAnimeCount(filtrati.length);
-}
-
-// Collega tutto alla stessa funzione
-searchBar.addEventListener("keyup", applyFilters);
-searchChar.addEventListener("keyup", applyFilters);
-// Per le checkbox, usa l'evento change nella delega o nel loop
-
-
-/////////////////////////////////////////////////////////////////////////////////
-
-let genrePriority = {
+const genrePriority = {
   "Azione": 1,
   "Avventura": 1,
   "Commedia": 0,
@@ -276,7 +50,7 @@ let genrePriority = {
   "Thriller": 3
 };
 
-let genreList = [
+const genreList = [
   "Azione",
   "Avventura",
   "Commedia",
@@ -310,39 +84,6 @@ let genreList = [
   "Thriller"
 ];
 
-const genreListDiv = document.getElementById("genreList");
-
-genreList.sort();
-
-let lastLetter = "";
-genreList.forEach(gen => {
-  const currentLetter = gen.charAt(0).toUpperCase();
-
-  // Se la lettera cambia, aggiungi uno spazio maggiore o un separatore
-  if (currentLetter !== lastLetter) {
-    const spacer = document.createElement("div");
-    spacer.style.gridColumn = "1 / -1"; // Occupa tutta la riga
-    spacer.style.marginTop = "15px";
-    spacer.style.borderBottom = "1px solid #333";
-    spacer.style.color = "#555";
-    spacer.innerText = currentLetter;
-    genreListDiv.appendChild(spacer);
-    lastLetter = currentLetter;
-  }
-
-  const label = document.createElement("label");
-  label.classList.add("genre-label");
-
-  // Recupera la classe colore
-  let colorClass = getColorClass(gen);
-
-  label.innerHTML = `
-    <input type="checkbox" value="${gen}" class="genre-checkbox hidden-checkbox"> 
-    <span class="custom-checkbox ${colorClass}">${gen}</span>
-  `;
-  genreListDiv.appendChild(label);
-});
-
 function getColorClass(gen) {
   switch (gen) {
     case "Azione":
@@ -359,6 +100,7 @@ function getColorClass(gen) {
     case "Mistero":
       return "bg-white-box";
     case "Militari":
+    case "Guerra":
     case "Storico":
       return "bg-yellow-box";
     case "Romantico":
@@ -382,577 +124,405 @@ function getColorClass(gen) {
       return "bg-gray-box";
   };
 }
-// label.innerHTML = `
-//   <input type="checkbox" value="${gen}" class="genre-checkbox hidden-checkbox ${colorClass}"> 
-//   <span class="custom-checkbox ${colorClass}">${gen}</span>
-// `;
 
-
-function filterBySelectedGenres() {
-  const selectedGenres = Array.from(document.querySelectorAll(".genre-checkbox:checked"))
-    .map(cb => cb.value.toLowerCase());
-
-  const filtrati = listaAnime.filter(anime => {
-    const animeGenres = anime.generi.map(g => g.genere.toLowerCase());
-    return selectedGenres.every(gen => animeGenres.includes(gen)); // tutti i generi selezionati
-    // Se vuoi che basti almeno uno, usa .some() invece di .every()
-  });
-
-  animeContainer.innerHTML = "";
-  elaborate(filtrati);
-  updateAnimeCount(filtrati.length);
-}
-
-// Event listener per ogni checkbox
-document.querySelectorAll(".genre-checkbox").forEach(cb => {
-  cb.addEventListener("change", filterBySelectedGenres);
-});
-
-function updateAnimeCount(filteredCount) {
-  const countBox = document.getElementById("anime-count");
-  countBox.textContent = `${filteredCount}/${listaAnime.length}`;
-}
-
-mainBtn.addEventListener('click', () => {
-  menuContainer.classList.toggle('open');
-  mainBtn.classList.toggle('active');
-});
-
-// Apri modale
-// document.getElementById('editAnime').addEventListener('click', () => {
-//   editModal.style.display = 'flex';
-//   bloccaScroll();
-// });
-
-document.getElementById('closeEdit').addEventListener('click', () => {
-  editModal.style.display = 'none';
-  riabilitaScroll();
-});
-
-// Aggiunta anime
-let selectedGenresData = [];
-
-const soloNumeri = (e) => {
-  if (!/[0-9]/.test(e.key) && e.key !== 'Backspace' && e.key !== 'Tab') {
-    e.preventDefault();
-  }
-};
-document.getElementById('add-anno').addEventListener('keydown', soloNumeri);
-document.getElementById('add-ep').addEventListener('keydown', soloNumeri);
-
-const ratingInput = document.getElementById('add-rating');
-ratingInput.value = "/10";
-ratingInput.addEventListener('click', function() {
-    this.setSelectionRange(0, 0); // Posiziona il cursore all'inizio al click
-});
-
-const studioInput = document.getElementById('add-studio');
-const studioList = document.createElement('div');
-studioList.classList.add('search-dropdown'); // Usa la classe che avevamo per la ricerca
-studioInput.parentNode.appendChild(studioList);
-
-studioInput.addEventListener('input', (e) => {
-  const val = e.target.value.toLowerCase();
-  studioList.innerHTML = "";
-  if (!val) return;
-
-  // Estrae studi univoci dalla listaAnime
-  const studiPresenti = [...new Set(listaAnime.map(a => a.studio))];
-  const suggerimenti = studiPresenti.filter(s => s.toLowerCase().includes(val)).slice(0, 5);
-
-  suggerimenti.forEach(s => {
-    const div = document.createElement('div');
-    div.classList.add('search-item');
-    div.innerText = s;
-    div.onclick = () => {
-      studioInput.value = s;
-      studioList.innerHTML = "";
-    };
-    studioList.appendChild(div);
-  });
-});
-
-document.getElementById('btnSearchImg').addEventListener('click', () => {
-  const nome = document.getElementById('add-nome').value;
-  if (!nome) return alert("Inserisci prima il nome dell'anime!");
-  
-  // Apre Google Immagini filtrando per AnimeClick
-  const query = encodeURIComponent(`${nome} animeclick`);
-  window.open(`https://www.google.com{query}&tbm=isch`, '_blank');
-});
-
-document.getElementById('addAnime').addEventListener('click', () => {
-  addModal.style.display = 'flex';
-  bloccaScroll();
-});
-
-document.getElementById('closeAdd').addEventListener('click', () => {
-  addModal.style.display = 'none';
-  riabilitaScroll();
-});
-
-document.getElementById('confirmAdd').addEventListener('click', () => {
-  // 1. Raccoglie i dati
-  const nuovoAnime = {
-    nome: document.getElementById('add-nome').value,
-    nome_originale: document.getElementById('add-originale').value,
-    copertina: document.getElementById('add-img').value,
-    anno_uscita: document.getElementById('add-anno').value,
-    episodi: document.getElementById('add-ep').value,
-    studio: document.getElementById('add-studio').value,
-    rating_personale: document.getElementById('add-rating').value,
-    generi: selectedGenresData.map(g => ({ genere: g })), 
-    personaggi: []
-  };
-
-  if (!nuovoAnime.nome) {
-    alert("Inserisci almeno il nome dell'anime!");
-    return;
-  }
-
-  fetch('http://127.0.0.1:5000/api/anime', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(nuovoAnime)
-  })
-  .then(res => {
-    if (!res.ok) throw new Error("Errore del server");
-    return res.json();
-  })
-  .then(response => {
-    if (response.status === "success") {
-
-      addModal.style.display = 'none';
-      riabilitaScroll(); 
-
-      window.location.reload();
-    
-      alert("Sium! Anime aggiunto correttamente.");
+// il colore della card lo decide il genere con priorità più alta
+function coloreAnime(anime) {
+  let highestPriority = -1;
+  let selectedGenre = '';
+  nomiGeneri(anime).forEach((g) => {
+    const priority = genrePriority[g] ?? -1;
+    if (priority > highestPriority) {
+      highestPriority = priority;
+      selectedGenre = g;
     }
-  })
-  .catch(err => {
-    console.error("Errore durante l'aggiunta:", err);
-    alert("C'è stato un problema, ma controlla se l'anime è apparso");
   });
-  
-});
-
-// Funzione per aggiornare la vista dei Tag
-function renderGenreTags() {
-  const container = document.getElementById('selectedGenresContainer');
-  container.innerHTML = "";
-  
-  selectedGenresData.forEach(gen => {
-    const tag = document.createElement('div');
-    tag.className = 'genre-tag';
-    tag.innerHTML = `
-      ${gen} 
-      <span class="remove-btn" onclick="removeGenreTag('${gen}')">&times;</span>
-    `;
-    container.appendChild(tag);
-  });
+  return getColorClass(selectedGenre);
 }
 
-// Funzione per rimuovere un genere
-window.removeGenreTag = function(gen) {
-  selectedGenresData = selectedGenresData.filter(item => item !== gen);
-  renderGenreTags();
-};
+/* ---------- utilità ---------- */
 
-// Funzione per aggiungere un genere
-window.addGenreTag = function(gen) {
-  if (!selectedGenresData.includes(gen)) {
-    selectedGenresData.push(gen);
-    renderGenreTags();
-  }
-};
+const nomiGeneri = (anime) => (anime.generi || []).map((g) => g.genere).filter(Boolean);
+const nomiPersonaggi = (anime) => (anime.personaggi || []).map((c) => c.character).filter(Boolean);
 
-// Popola la lista dei generi disponibili (usa l'array genreList che hai già)
-function initGenreSelector() {
-  const availableList = document.getElementById('availableGenresList');
-  availableList.innerHTML = "";
-  
-  genreList.sort().forEach(gen => {
-    const item = document.createElement('div');
-    item.className = 'search-item';
-    item.innerText = gen;
-    item.onclick = () => addGenreTag(gen);
-    availableList.appendChild(item);
-  });
+function normalizeText(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/ō/g, 'ou')
+    .replace(/ū/g, 'uu')
+    .replace(/ā/g, 'aa')
+    .replace(/ī/g, 'ii')
+    .replace(/ē/g, 'ee');
 }
 
-// Inizializza al caricamento della modale "Aggiungi"
-document.getElementById('addAnime').addEventListener('click', () => {
-  selectedGenresData = []; // Reset
-  renderGenreTags();
-  initGenreSelector();
-  addModal.style.display = 'flex';
-});
+// i testi del JSON finiscono dentro innerHTML: qui diventano innocui
+const esc = (text) => String(text ?? '').replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// Modifica nella funzione di salvataggio (confirmAdd)
-// Cambia la parte dei generi così:
-const nuovoAnime = {
-  // ... altri campi ...
-  generi: selectedGenresData.map(g => ({ genere: g })), // Adattato al tuo formato JSON
-  personaggi: []
-};
+// "7/10 (voglio la stagione 2)" -> voto "7", commento "voglio la stagione 2"
+function leggiRating(testo) {
+  const [, voto = '', commento = ''] = /^\s*([\d.,]*)\s*(?:\/\s*10)?\s*(?:\((.*)\))?\s*$/s.exec(testo ?? '') || [];
+  return { voto, commento };
+}
+const votoNumerico = (anime) => parseFloat(leggiRating(anime.rating_personale).voto.replace(',', '.'));
 
-function bloccaScroll() {
-  document.body.style.overflow = 'hidden';
+let toastTimer;
+function toast(testo) {
+  $('toast').textContent = testo;
+  $('toast').classList.add('visibile');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('visibile'), 4000);
 }
 
-function riabilitaScroll() {
-  document.body.style.overflow = 'auto';
-}
+/* ---------- dati ---------- */
 
-window.apriModifica = function(index) {
-
-  const anime = listaAnime[index];
-  if (!anime){
-    return;
-  } 
-
-  animeInModifica = index;
-
-  document.getElementById("editModal").style.display = "flex";
-
-  document.getElementById("edit-nome").value = anime.nome || "";
-  document.getElementById("edit-originale").value = anime.nome_originale || "";
-  document.getElementById("edit-img").value = anime.copertina || "";
-  document.getElementById("edit-anno").value = anime.anno_uscita || "";
-  document.getElementById("edit-ep").value = anime.episodi || "";
-  document.getElementById("edit-studio").value = anime.studio || "";
-  document.getElementById("edit-rating").value = anime.rating_personale || "";
-
-  editSelectedGenres = (anime.generi || []).map(g => g.genere);
-
-  renderEditGenreTags();
-  renderAvailableGenres();
-}
-
-function renderEditGenreTags() {
-
-  const container = document.getElementById("editSelectedGenresContainer");
-  container.innerHTML = "";
-
-  editSelectedGenres.forEach(gen => {
-
-    const tag = document.createElement("div");
-    tag.className = "genre-tag";
-
-    tag.innerHTML = `
-      ${gen}
-      <span class="remove-btn">&times;</span>
-    `;
-
-    tag.querySelector(".remove-btn").onclick = () => {
-      editSelectedGenres = editSelectedGenres.filter(g => g !== gen);
-      renderEditGenreTags();
-    };
-
-    container.appendChild(tag);
-
-  });
-
-}
-
-document.getElementById("confirmUpdate").addEventListener("click", async () => {
-
-  if (animeInModifica === null) {
-    alert("Seleziona prima un anime");
-    return;
-  }
-
-  const animeAggiornato = {
-
-    nome: document.getElementById("edit-nome").value,
-    nome_originale: document.getElementById("edit-originale").value,
-    copertina: document.getElementById("edit-img").value,
-    anno_uscita: document.getElementById("edit-anno").value,
-    episodi: document.getElementById("edit-ep").value,
-    studio: document.getElementById("edit-studio").value,
-    rating_personale: document.getElementById("edit-rating").value,
-
-    generi: editSelectedGenres.map(g => ({ genere: g })),
-
-    personaggi: listaAnime[animeInModifica].personaggi || []
-
-  };
-
+async function caricaAnime() {
+  let data;
   try {
+    const res = await fetch(API);
+    if (!res.ok) throw new Error(res.status);
+    data = await res.json();
+    soloLettura = false;
+  } catch {
+    // Flask spento: la lista si vede lo stesso
+    data = await (await fetch(new URL('./anime.json', import.meta.url))).json();
+    soloLettura = true;
+    toast('Server spento: puoi solo guardare. Avvia python app.py');
+  }
+  listaAnime.length = 0;
+  data.forEach((anime, index) => listaAnime.push({ ...anime, id: index }));
 
-    const res = await fetch(
-      `http://127.0.0.1:5000/api/anime/${animeInModifica}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(animeAggiornato)
-      }
-    );
+  $('listaStudi').innerHTML = [...new Set(listaAnime.map((a) => a.studio).filter(Boolean))].sort()
+    .map((s) => `<option value="${esc(s)}"></option>`).join('');
+  creaListaGeneri();
+  applyFilters();
+}
 
-    const data = await res.json();
+async function chiamaServer(metodo, id, corpo) {
+  if (soloLettura) throw new Error('il server è spento, avvia python app.py');
+  const res = await fetch(id === null ? API : `${API}/${id}`, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json' },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (data.status !== 'success') throw new Error(data.message || `errore ${res.status}`);
+}
 
-    if (data.status === "success") {
+/* ---------- card ---------- */
 
-      listaAnime[animeInModifica] = animeAggiornato;
-
-      elaborate(listaAnime);
-
-      document.getElementById("editModal").style.display = "none";
-
-      alert("Modifica salvata!");
-
-    } else {
-
-      alert("Errore: " + data.message);
-
-    }
-
-  } catch (err) {
-
-    console.error(err);
-    alert("Errore nel server");
-
+function elaborate(data) {
+  if (!data.length) {
+    animeContainer.innerHTML = '<p class="vuoto">Nessuna siummata trovata. Prova a togliere qualche filtro.</p>';
+    return;
   }
 
+  animeContainer.innerHTML = data.map((anime) => {
+    const { voto, commento } = leggiRating(anime.rating_personale);
+    const personaggi = nomiPersonaggi(anime);
+    const img = (classe) =>
+      `<img ${classe} src="${esc(anime.copertina)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`;
+    const info = [['Anno', anime.anno_uscita], ['Episodi', anime.episodi], ['Studio', anime.studio]]
+      .filter(([, valore]) => valore)
+      .map(([nome, valore]) => `<div><dt>${nome}</dt><dd>${esc(valore)}</dd></div>`).join('');
+
+    return `
+      <div class="card ${coloreAnime(anime)}">
+        ${anime.copertina ? `<div class="side-panel cover-panel"><div class="cover-frame">${img('')}</div></div>` : ''}
+        <div class="container-card" data-id="${anime.id}" role="button" tabindex="0">
+          ${anime.copertina ? img('class="card-art"') : ''}
+          <h2 class="card-title${anime.nome.length > 45 ? ' lungo' : ''}">${esc(anime.nome)}</h2>
+          <p class="subtitle">${esc(anime.nome_originale)}</p>
+          <p class="card-genres">${esc(nomiGeneri(anime).join(', '))}</p>
+          ${commento ? `<p class="card-comment">«${esc(commento)}»</p>` : ''}
+          <div class="card-bottom">
+            <dl class="card-info">${info}</dl>
+            <div class="card-rating">${esc(voto || '?')}<small>/10</small></div>
+          </div>
+        </div>
+        ${personaggi.length ? `
+        <div class="side-panel char-panel">
+          <div class="char-frame">
+            <h3>Personaggi</h3>
+            <ul>${personaggi.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>
+          </div>
+        </div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+// una copertina irraggiungibile sparisce, senza icona rotta
+animeContainer.addEventListener('error', (e) => {
+  if (e.target.tagName === 'IMG') (e.target.closest('.cover-panel') || e.target).remove();
+}, true);
+
+animeContainer.addEventListener('click', (e) => {
+  const card = e.target.closest('.container-card');
+  if (card) apriModifica(Number(card.dataset.id));
+});
+animeContainer.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.container-card')) {
+    e.preventDefault();
+    apriModifica(Number(e.target.dataset.id));
+  }
+});
+
+/* ---------- filtri ---------- */
+
+function applyFilters() {
+  const nameInput = normalizeText(searchBar.value.trim());
+  const charInput = normalizeText(searchChar.value.trim());
+  const selectedGenres = [...document.querySelectorAll('.genre-checkbox:checked')].map((cb) => cb.value);
+
+  const filtrati = listaAnime.filter((anime) => {
+    const matchNome = normalizeText(anime.nome).includes(nameInput)
+      || normalizeText(anime.nome_originale).includes(nameInput);
+    const matchChar = !charInput || nomiPersonaggi(anime).some((c) => normalizeText(c).includes(charInput));
+    const animeGenres = nomiGeneri(anime);
+    return matchNome && matchChar && selectedGenres.every((g) => animeGenres.includes(g));
+  });
+
+  if (sortRating.value) {
+    const verso = sortRating.value === 'desc' ? -1 : 1;
+    filtrati.sort((a, b) => {
+      const [va, vb] = [votoNumerico(a), votoNumerico(b)];
+      if (Number.isNaN(va) || Number.isNaN(vb)) return Number.isNaN(va) - Number.isNaN(vb); // senza voto in fondo
+      return (va - vb) * verso;
+    });
+  }
+
+  $('clearGenres').hidden = !selectedGenres.length;
+  $('anime-count').textContent = `${filtrati.length}/${listaAnime.length}`;
+  elaborate(filtrati);
+}
+
+searchBar.addEventListener('input', applyFilters);
+searchChar.addEventListener('input', applyFilters);
+sortRating.addEventListener('change', applyFilters);
+
+const tuttiIGeneri = () => [...new Set([...genreList, ...listaAnime.flatMap(nomiGeneri)])].sort();
+
+const chipGenere = (gen, classe, attivo) => `
+  <label>
+    <input type="checkbox" value="${esc(gen)}" class="${classe} hidden-checkbox"${attivo ? ' checked' : ''}>
+    <span class="custom-checkbox ${getColorClass(gen)}">${esc(gen)}</span>
+  </label>`;
+
+function creaListaGeneri() {
+  const attivi = new Set([...document.querySelectorAll('.genre-checkbox:checked')].map((cb) => cb.value));
+  const perLettera = new Map();
+  tuttiIGeneri().forEach((gen) => {
+    const lettera = gen[0].toUpperCase();
+    perLettera.set(lettera, (perLettera.get(lettera) || '') + chipGenere(gen, 'genre-checkbox', attivi.has(gen)));
+  });
+  $('genreList').innerHTML = [...perLettera]
+    .map(([lettera, chip]) => `<div class="genre-group"><span>${lettera}</span><div>${chip}</div></div>`).join('');
+}
+$('genreList').addEventListener('change', applyFilters);
+$('clearGenres').addEventListener('click', () => {
+  document.querySelectorAll('.genre-checkbox:checked').forEach((cb) => { cb.checked = false; });
+  applyFilters();
+});
+
+/* ---------- modali ---------- */
+
+let focusPrecedente = null;
+
+function apriModale(id) {
+  if (!document.querySelector('.modal-overlay[style*="flex"]')) focusPrecedente = document.activeElement;
+  $(id).style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  const corpo = $(id).querySelector('.modal-body');
+  corpo.scrollTop = 0;
+  corpo.querySelector('input').focus();
+}
+
+function chiudiModale(id) {
+  $(id).style.display = 'none';
+  document.body.style.overflow = '';
+  // il focus da tastiera torna dov'era, ma una card non deve restare accesa dopo un clic
+  if (focusPrecedente?.isConnected && !focusPrecedente.closest('.card')) focusPrecedente.focus();
+}
+
+$('closeAdd').addEventListener('click', () => chiudiModale('addModal'));
+$('closeEdit').addEventListener('click', () => chiudiModale('editModal'));
+$('closeSelectModal').addEventListener('click', () => chiudiModale('selectAnimeModal'));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  ['addModal', 'editModal', 'selectAnimeModal'].filter((id) => $(id).style.display === 'flex').forEach(chiudiModale);
+});
+
+// add e edit hanno gli stessi campi, cambia solo il prefisso degli id
+function riempiForm(p, anime = {}) {
+  $(`${p}-nome`).value = anime.nome || '';
+  $(`${p}-originale`).value = anime.nome_originale || '';
+  $(`${p}-img`).value = anime.copertina || '';
+  $(`${p}-anno`).value = anime.anno_uscita || '';
+  $(`${p}-ep`).value = anime.episodi || '';
+  $(`${p}-studio`).value = anime.studio || '';
+  $(`${p}-rating`).value = anime.rating_personale || '';
+  $(`${p}-personaggi`).value = nomiPersonaggi(anime).join('\n');
+  const scelti = nomiGeneri(anime);
+  $(`${p}-generi`).innerHTML = tuttiIGeneri().map((g) => chipGenere(g, 'modal-genre', scelti.includes(g))).join('');
+}
+
+function leggiForm(p) {
+  const testo = (campo) => $(`${p}-${campo}`).value.trim();
+  const rating = testo('rating');
+  return {
+    nome: testo('nome'),
+    nome_originale: testo('originale'),
+    copertina: testo('img'),
+    anno_uscita: parseInt(testo('anno'), 10) || 0,
+    episodi: parseInt(testo('ep'), 10) || 0,
+    studio: testo('studio'),
+    // "7" o "7 (bello)" diventano "7/10" e "7/10 (bello)"
+    rating_personale: rating.replace(/^([\d.,]+)(?!\s*\/|[\d.,])/, '$1/10'),
+    generi: [...$(`${p}-generi`).querySelectorAll(':checked')].map((cb) => ({ genere: cb.value })),
+    personaggi: testo('personaggi').split('\n').map((c) => c.trim()).filter(Boolean).map((character) => ({ character })),
+  };
+}
+
+['add', 'edit'].forEach((p) => {
+  for (const campo of ['anno', 'ep']) {
+    $(`${p}-${campo}`).addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
+  }
+  $(p === 'add' ? 'btnSearchImg' : 'btnSearchImgEdit').addEventListener('click', () => {
+    const nome = $(`${p}-nome`).value.trim();
+    if (!nome) return toast("Inserisci prima il nome dell'anime!");
+    window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(`${nome} animeclick`)}`, '_blank', 'noopener');
+  });
+});
+
+/* ---------- aggiungi, modifica, elimina ---------- */
+
+$('addAnime').addEventListener('click', () => {
+  riempiForm('add');
+  apriModale('addModal');
+});
+
+$('confirmAdd').addEventListener('click', async () => {
+  const nuovoAnime = leggiForm('add');
+  if (!nuovoAnime.nome) return toast("Inserisci almeno il nome dell'anime!");
+  try {
+    await chiamaServer('POST', null, { ...nuovoAnime, anno_visione: { giorno: 0, mese: 0, anno: 0 } });
+    chiudiModale('addModal');
+    await caricaAnime();
+    toast('Sium! Anime aggiunto correttamente.');
+  } catch (err) {
+    toast(`Anime non aggiunto: ${err.message}`);
+  }
+});
+
+function apriModifica(id) {
+  const anime = listaAnime[id];
+  if (!anime) return;
+  animeInModifica = id;
+  riempiForm('edit', anime);
+  apriModale('editModal');
+}
+
+$('confirmUpdate').addEventListener('click', async () => {
+  const modificato = leggiForm('edit');
+  if (!modificato.nome) return toast("Inserisci almeno il nome dell'anime!");
+  // si parte dai dati esistenti: i campi non presenti nella modale (anno_visione) non vanno persi
+  const { id, ...originale } = listaAnime[animeInModifica];
+  try {
+    await chiamaServer('PUT', id, { ...originale, ...modificato });
+    chiudiModale('editModal');
+    await caricaAnime();
+    toast('Modifica salvata!');
+  } catch (err) {
+    toast(`Modifica non salvata: ${err.message}`);
+  }
+});
+
+$('deleteAnime').addEventListener('click', () => eliminaAnime(animeInModifica));
+
+async function eliminaAnime(id) {
+  const anime = listaAnime[id];
+  if (!anime || !confirm(`Vuoi eliminare ${anime.nome}?`)) return;
+  try {
+    await chiamaServer('DELETE', id);
+    chiudiModale('editModal');
+    await caricaAnime();   // dopo una cancellazione le posizioni nel JSON cambiano
+    toast('Anime eliminato!');
+  } catch (err) {
+    toast(`Anime non eliminato: ${err.message}`);
+  }
+}
+
+/* ---------- menu e selezione ---------- */
+
+function mostraMenu(aperto) {
+  menuContainer.classList.toggle('open', aperto);
+  mainBtn.classList.toggle('active', aperto);
+}
+mainBtn.addEventListener('click', () => mostraMenu(!menuContainer.classList.contains('open')));
+// il menu si richiude da solo quando scegli una voce o clicchi altrove
+document.addEventListener('click', (e) => { if (!e.target.closest('.main-action-btn')) mostraMenu(false); });
+
+function apriSelectModal(azione) {
+  azioneCorrente = azione;
+  $('selectTitle').textContent = azione === 'modifica' ? 'Modifica anime' : 'Elimina anime';
+  $('selectAnimeInput').value = '';
+  $('selectAnimeResults').innerHTML = '';
+  apriModale('selectAnimeModal');
+}
+$('editAnime2').addEventListener('click', () => apriSelectModal('modifica'));
+$('deleteAnime2').addEventListener('click', () => apriSelectModal('elimina'));
+
+$('selectAnimeInput').addEventListener('input', (e) => {
+  const term = normalizeText(e.target.value.trim());
+  const matches = term.length < 2 ? [] : listaAnime
+    .filter((a) => normalizeText(a.nome).includes(term) || normalizeText(a.nome_originale).includes(term))
+    .slice(0, 6);
+  $('selectAnimeResults').innerHTML = matches
+    .map((a) => `<button type="button" class="search-item" data-id="${a.id}">${esc(a.nome)}</button>`).join('');
+});
+$('selectAnimeResults').addEventListener('click', (e) => {
+  const voce = e.target.closest('.search-item');
+  if (!voce) return;
+  chiudiModale('selectAnimeModal');
+  if (azioneCorrente === 'modifica') apriModifica(Number(voce.dataset.id));
+  else eliminaAnime(Number(voce.dataset.id));
+});
+
+/* ---------- impostazioni ---------- */
+
+function applicaSfondo(value) {
+  const main = $('main-container');
+  main.classList.remove('container', 'container2', 'no-animated-bg');
+  main.classList.add({ 1: 'container', 2: 'container2' }[value] || 'no-animated-bg');
+}
+document.querySelectorAll('input[name="mainContainer"]').forEach((radio) => {
+  radio.addEventListener('change', () => {
+    applicaSfondo(radio.value);
+    localStorage.setItem('selectedContainer', radio.value);
+  });
+});
+
+colorPicker.addEventListener('input', () => {
+  document.documentElement.style.setProperty('--theme-color', colorPicker.value);
+  localStorage.setItem('themeColor', colorPicker.value);
 });
 
 function loadSettings() {
+  const sfondo = localStorage.getItem('selectedContainer') || 'none';
+  const radio = document.querySelector(`input[name="mainContainer"][value="${sfondo}"]`);
+  if (radio) radio.checked = true;
+  applicaSfondo(sfondo);
 
-  const savedColor = localStorage.getItem("themeColor");
-  const bgEnabled = localStorage.getItem("animatedBg");
-
+  const savedColor = localStorage.getItem('themeColor');
   if (savedColor) {
-    document.documentElement.style.setProperty("--theme-color", savedColor);
+    document.documentElement.style.setProperty('--theme-color', savedColor);
     colorPicker.value = savedColor;
   }
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll('input[name="mainContainer"]').forEach(radio => {
-    radio.addEventListener('change', (e) => {
-      const value = e.target.value;
-      const main = document.querySelector('.main-content');
-      if (!main) return;
-
-      main.classList.remove('container', 'container2');
-
-      if (value === '1') {
-        main.classList.remove('no-animated-bg');
-        main.classList.add('container');
-      } 
-      if (value === '2') {
-        main.classList.remove('no-animated-bg');
-        main.classList.add('container2');
-      }
-      if (value === 'none') main.classList.add('no-animated-bg');
-
-      localStorage.setItem('selectedContainer', value);
-    });
-  });
-
-  // ripristina container salvato
-  const saved = localStorage.getItem('selectedContainer') || 'none';
-  const savedRadio = document.querySelector(`input[name="mainContainer"][value="${saved}"]`);
-  if (savedRadio) savedRadio.checked = true;
-  if (savedRadio) savedRadio.dispatchEvent(new Event('change'));
-});
-colorPicker.addEventListener("input", () => {
-
-  const color = colorPicker.value;
-
-  document.documentElement.style.setProperty("--theme-color", color);
-  localStorage.setItem("themeColor", color);
-
-});
-
-function renderAvailableGenres() {
-
-  const container = document.getElementById("editAvailableGenresList");
-  container.innerHTML = "";
-
-  genreList.forEach(gen => {
-
-    const item = document.createElement("div");
-    item.className = "search-item";
-    item.textContent = gen;
-
-    // evidenzia se già selezionato
-    if (editSelectedGenres.includes(gen)) {
-      item.classList.add("selected");
-    }
-
-    item.addEventListener("click", () => {
-
-      if (editSelectedGenres.includes(gen)) {
-        // rimuovi
-        editSelectedGenres = editSelectedGenres.filter(g => g !== gen);
-      } else {
-        // aggiungi
-        editSelectedGenres.push(gen);
-      }
-
-      renderEditGenreTags();
-      renderAvailableGenres();
-
-    });
-
-    container.appendChild(item);
-
-  });
-
-}
-
-document.getElementById("deleteAnime").addEventListener("click", async () => {
-
-  if (animeInModifica === null) {
-    alert("Nessun anime selezionato");
-    return;
-  }
-
-  const conferma = confirm("Sei sicuro di voler eliminare questo anime?");
-  if (!conferma) return;
-
-  try {
-
-    const res = await fetch(
-      `http://127.0.0.1:5000/api/anime/${animeInModifica}`,
-      {
-        method: "DELETE"
-      }
-    );
-
-    const data = await res.json();
-
-    if (data.status === "success") {
-
-      listaAnime.splice(animeInModifica, 1);
-
-      elaborate(listaAnime);
-      updateAnimeCount(listaAnime.length);
-
-      // chiudi modale
-      document.getElementById("editModal").style.display = "none";
-
-      alert("Anime eliminato");
-
-    } else {
-      alert("Errore: " + data.message);
-    }
-
-    
-
-  } catch (err) {
-    console.error(err);
-    alert("Errore server");
-  }
-
-});
-
-let azioneCorrente;
-
-document.getElementById("editAnime2").addEventListener("click", () => {
-  azioneCorrente = "modifica";
-  apriSelectModal();
-  document.getElementById("selectAnimeModal").style.display = 'flex';
-});
-
-document.getElementById("deleteAnime2").addEventListener("click", () => {
-  azioneCorrente = "elimina";
-  apriSelectModal();
-});
-
-function apriSelectModal() {
-  document.getElementById("selectAnimeModal").style.display = "flex";
-  document.getElementById("selectAnimeInput").value = "";
-  document.getElementById("selectAnimeResults").innerHTML = "";
-  animeSelezionato = null;
-  bloccaScroll();
-}
-
-document.getElementById("closeSelectModal").addEventListener("click", () => {
-  document.getElementById("selectAnimeModal").style.display = "none";
-  riabilitaScroll();
-});
-
-const selectInput = document.getElementById("selectAnimeInput");
-const selectResults = document.getElementById("selectAnimeResults");
-
-selectInput.addEventListener("keyup", (e) => {
-  const term = normalizeText(e.target.value);
-
-  if (term.length < 2) {
-    selectResults.innerHTML = "";
-    return;
-  }
-
-  const matches = listaAnime
-    .filter(a =>
-      normalizeText(a.nome).includes(term) ||
-      normalizeText(a.nome_originale).includes(term)
-    )
-    .slice(0, 6);
-
-  selectResults.innerHTML = matches.map(a => `
-    <div class="search-item" onclick="selezionaAnime(${a.id})">
-      ${a.nome}
-    </div>
-  `).join("");
-});
-
-window.selezionaAnime = function (id) {
-
-  const anime = listaAnime.find(a => a.id === id);
-  if (!anime) return;
-
-  animeSelezionato = anime;
-
-  // Chiudi modale selezione
-  document.getElementById("selectAnimeModal").style.display = "none";
-  riabilitaScroll();
-
-  // Decidi cosa fare
-  if (azioneCorrente === "modifica") {
-    apriModifica(anime.id);
-  }
-
-  if (azioneCorrente === "elimina") {
-    eliminaAnime(anime.id);
-  }
-};
-
-async function eliminaAnime(id) {
-
-  const anime = listaAnime.find(a => a.id === id);
-  if (!anime) return;
-
-  if (!confirm(`Vuoi eliminare ${anime.nome}?`)) return;
-
-  try {
-    const res = await fetch(`http://127.0.0.1:5000/api/anime/${id}`, {
-      method: "DELETE"
-    });
-
-    const data = await res.json();
-
-    if (data.status === "success") {
-
-      // rimuovi dalla lista locale
-      const index = listaAnime.findIndex(a => a.id === id);
-      if (index !== -1) listaAnime.splice(index, 1);
-
-      elaborate(listaAnime);
-
-      alert("Anime eliminato!");
-
-    } else {
-      alert("Errore: " + data.message);
-    }
-
-  } catch (err) {
-    console.error(err);
-    alert("Errore server");
-  }
-}
-
 loadSettings();
+caricaAnime()
+  .catch((err) => {
+    console.error('Errore fetch:', err);
+    toast('Non riesco a leggere la lista. Avvia python app.py e ricarica.');
+  })
+  .finally(() => $('loader').classList.add('hidden'));

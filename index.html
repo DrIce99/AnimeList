@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 
 <head>
 	<meta charset="UTF-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>Vite App</title>
+	<title>Le siummate del Disgraz</title>
 	<link rel="stylesheet" href="./style.css">
 </head>
 
@@ -207,63 +207,55 @@
 	<div id="anime-count">0/0</div>
 
 	<div class="sidebar">
-		<div class="sidebar-content">
-			<div class="sidebar-header">
-				<h1>Le siummate del Disgraz</h1>
-				<a href="">Home</a>
-				<input type="text" id="searchName" placeholder="Inserisci nome...">
-				<input type="text" id="searchCharre" placeholder="Inserisci il nome di un personaggio...">
-				<select id="sortRating" class="edit-input">
-					<option value="">Nessun ordinamento</option>
-					<option value="desc">Rating ↓ (migliori)</option>
-					<option value="asc">Rating ↑ (peggiori)</option>
-				</select>
-				<h3 id="generatore">Filtra per generi</h3>
-			</div>
-
-			<div id="genreList"></div>
+		<div class="sidebar-header">
+			<h1>Le siummate del Disgraz</h1>
+			<a href="">Home</a>
+			<input type="text" id="searchName" class="campo" placeholder="Inserisci nome..." aria-label="Cerca per nome">
+			<input type="text" id="searchCharre" class="campo" placeholder="Nome di un personaggio..." aria-label="Cerca per personaggio">
+			<select id="sortRating" class="campo" aria-label="Ordinamento">
+				<option value="">Nessun ordinamento</option>
+				<option value="desc">Rating ↓ (migliori)</option>
+				<option value="asc">Rating ↑ (peggiori)</option>
+			</select>
 		</div>
+
+		<div class="genre-head">
+			<h2>Filtra per generi</h2>
+			<button type="button" id="clearGenres" hidden>Azzera</button>
+		</div>
+		<div id="genreList"></div>
 
 		<div class="sidebar-footer">
-			<div class="settings">
-				<h3>Impostazioni</h3>
-
+			<h2>Impostazioni</h2>
+			<div class="riga">
+				<span>Sfondo</span>
 				<div class="cyan-radio-group">
-					<label class="cyan-option">
-						<input type="radio" name="mainContainer" class="cyan-radio-input" value="none" checked />
-						<div class="cyan-selector"></div>
-						<div class="cyan-glow"></div>
-					</label>
-
-					<label class="cyan-option">
-						<input type="radio" name="mainContainer" class="cyan-radio-input" value="1" />
-						<div class="cyan-selector"></div>
-						<div class="cyan-glow"></div>
-					</label>
-
-					<label class="cyan-option">
-						<input type="radio" name="mainContainer" class="cyan-radio-input" value="2" />
-						<div class="cyan-selector"></div>
-						<div class="cyan-glow"></div>
-					</label>
+						<label class="cyan-option" title="Sfondo fermo">
+							<input type="radio" name="mainContainer" class="cyan-radio-input" value="none" aria-label="Sfondo fermo" checked />
+							<div class="cyan-selector"></div>
+							<div class="cyan-glow"></div>
+						</label>
+						<label class="cyan-option" title="Sfondo a esagoni">
+							<input type="radio" name="mainContainer" class="cyan-radio-input" value="1" aria-label="Sfondo a esagoni" />
+							<div class="cyan-selector"></div>
+							<div class="cyan-glow"></div>
+						</label>
+						<label class="cyan-option" title="Sfondo a pioggia">
+							<input type="radio" name="mainContainer" class="cyan-radio-input" value="2" aria-label="Sfondo a pioggia" />
+							<div class="cyan-selector"></div>
+							<div class="cyan-glow"></div>
+						</label>
 				</div>
 			</div>
-
-			<label class="sidebar-label colore-tema">
-				Colore tema:
-				<input type="color" id="themeColor">
+			<label class="riga">Colore tema
+				<input type="color" id="themeColor" value="#ff5fcb">
 			</label>
-
+			<a href="https://github.com/DrIce99" class="github-link">Githubbata tattica</a>
 		</div>
-		<a href="https://github.com/DrIce99" class="github-link">Githubbata tattica</a>
-	</div>
 	</div>
 
-	<br /><br /><br />
-
-	<!--<div class="container-title">Le siummate del Disgraz</div>-->
-	<div class="main-content container2" id="main-container"></div>
-	<div id="anime-container"></div>
+	<div class="main-content no-animated-bg" id="main-container"></div>
+	<main id="anime-container"></main>
 
 	<div class="action-menu-container">
 		<div class="action-items">
@@ -280,7 +272,7 @@
 				<span aria-hidden="true" class="hover-text">&nbsp;Elimina anime&nbsp;</span>
 			</button>
 		</div>
-		<button class="main-action-btn">
+		<button class="main-action-btn" aria-label="Aggiungi, modifica o elimina">
 			<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
 				stroke="currentColor" class="size-6">
 				<path stroke-linecap="round" stroke-linejoin="round"
@@ -291,119 +283,113 @@
 
 	<!-- MODALE AGGIUNTA ANIME -->
 	<div id="addModal" class="modal-overlay">
-		<div class="modal-content">
+		<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="addTitle">
 			<div class="modal-header">
-				<h2>Aggiungi Nuovo Anime</h2>
-				<button class="close-modal" id="closeAdd">&times;</button>
+				<h2 id="addTitle">Aggiungi nuovo anime</h2>
+				<button type="button" class="close-modal" id="closeAdd" aria-label="Chiudi">&times;</button>
 			</div>
-			<div class="container-card" style="border: 1px solid; padding: 20px; border-radius: 20px;">
-				<input type="text" id="add-nome" class="edit-input" placeholder="Titolo Anime">
-				<input type="text" id="add-originale" class="edit-input" placeholder="Titolo Originale">
-				<label>URL Copertina:</label>
+			<div class="modal-body">
+				<label>Titolo
+					<input type="text" id="add-nome" class="campo">
+				</label>
+				<label>Titolo originale
+					<input type="text" id="add-originale" class="campo">
+				</label>
+				<label for="add-img">URL copertina</label>
 				<div class="image-input-group">
-					<input type="text" id="add-img" class="edit-input" placeholder="Incolla URL qui...">
-					<button id="btnSearchImg" class="save-btn" style="background: #8dfdff; color: #111;">Cerca</button>
+					<input type="text" id="add-img" class="campo">
+					<button type="button" id="btnSearchImg" class="search-btn">Cerca</button>
 				</div>
-				<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-					<input type="text" id="add-anno" class="edit-input" placeholder="Anno Uscita">
-					<input type="text" id="add-ep" class="edit-input" placeholder="N. Episodi">
+				<div class="due-colonne">
+					<label>Anno
+						<input type="text" inputmode="numeric" id="add-anno" class="campo">
+					</label>
+					<label>Episodi
+						<input type="text" inputmode="numeric" id="add-ep" class="campo">
+					</label>
+					<label>Studio
+						<input type="text" id="add-studio" class="campo" list="listaStudi" autocomplete="off">
+					</label>
+					<label>Rating, con commento se vuoi
+						<input type="text" id="add-rating" class="campo" placeholder="7/10 (voglio la stagione 2)">
+					</label>
 				</div>
-				<input type="text" id="add-studio" class="edit-input" placeholder="Studio di Animazione">
-				<input type="text" id="add-rating" class="edit-input" placeholder="Rating (es. 8/10)">
-				<label>Generi Selezionati:</label>
-				<div id="selectedGenresContainer" class="genres-container"></div>
-				<label>Seleziona Generi:</label>
-				<div class="search-dropdown" id="availableGenresList"
-					style="display: block; position: static; max-height: 150px;"></div>
-				<p style="font-size: 12px; color: #8dfdff;">* I personaggi verranno inizializzati vuoti.</p>
+				<div class="etichetta">Generi</div>
+				<div id="add-generi" class="modal-genres"></div>
+				<label>Personaggi, uno per riga
+					<textarea id="add-personaggi" class="campo" rows="5"></textarea>
+				</label>
 			</div>
 			<div class="modal-footer">
-				<button id="confirmAdd" class="save-btn" style="background: #8dfdff;">Salva Anime</button>
+				<button type="button" id="confirmAdd" class="save-btn">Salva anime</button>
 			</div>
 		</div>
 	</div>
 
-	<!-- Form di ricerca -->
+	<!-- RICERCA PER MODIFICA / ELIMINA -->
 	<div id="selectAnimeModal" class="modal-overlay">
-		<div class="modal-content">
+		<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="selectTitle">
 			<div class="modal-header">
-				<h2>Seleziona Anime</h2>
-				<button class="close-modal" id="closeSelectModal">&times;</button>
+				<h2 id="selectTitle">Seleziona anime</h2>
+				<button type="button" class="close-modal" id="closeSelectModal" aria-label="Chiudi">&times;</button>
 			</div>
-
-			<div class="modal-search-section">
-				<label>Seleziona anime:</label>
-				<input type="text" id="selectAnimeInput" class="edit-input" placeholder="Scrivi il nome...">
+			<div class="modal-body">
+				<label>Quale anime?
+					<input type="text" id="selectAnimeInput" class="campo" placeholder="Scrivi il nome..." autocomplete="off">
+				</label>
 				<div id="selectAnimeResults" class="search-dropdown"></div>
 			</div>
 		</div>
 	</div>
 
 	<!-- MODALE MODIFICA ANIME -->
-	<div id="editModal" class="modal-overlay" style="display: none;">
-		<div class="modal-content">
-
-			<!-- Header -->
+	<div id="editModal" class="modal-overlay">
+		<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="editTitle">
 			<div class="modal-header">
-				<h2>Modifica Anime</h2>
-				<button class="close-modal" id="closeEdit">&times;</button>
+				<h2 id="editTitle">Modifica anime</h2>
+				<button type="button" class="close-modal" id="closeEdit" aria-label="Chiudi">&times;</button>
 			</div>
-
-			<hr style="border: 0; border-top: 1px solid #333; margin: 20px 0;">
-
-			<!-- Form di modifica -->
-			<div id="editFormContainer">
-				<div class="container-card" style="border: 1px solid; padding: 20px; border-radius: 20px;">
-
-					<label>Titolo:</label>
-					<input type="text" id="edit-nome" class="edit-input">
-
-					<label>Titolo Originale:</label>
-					<input type="text" id="edit-originale" class="edit-input">
-
-					<label>URL Copertina:</label>
-					<div class="image-input-group">
-						<input type="text" id="edit-img" class="edit-input">
-						<button id="btnSearchImgEdit" class="save-btn"
-							style="background: #8dfdff; color: #111;">Cerca</button>
-					</div>
-
-					<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-						<div>
-							<label>Anno:</label>
-							<input type="text" id="edit-anno" class="edit-input">
-						</div>
-						<div>
-							<label>Episodi:</label>
-							<input type="text" id="edit-ep" class="edit-input">
-						</div>
-					</div>
-
-					<label>Studio:</label>
-					<input type="text" id="edit-studio" class="edit-input">
-
-					<label>Rating:</label>
-					<input type="text" id="edit-rating" class="edit-input">
-
-					<!-- Generi -->
-					<label>Generi Selezionati:</label>
-					<div id="editSelectedGenresContainer" class="genres-container"></div>
-
-					<label>Aggiungi/Rimuovi Generi:</label>
-					<div class="search-dropdown" id="editAvailableGenresList"
-						style="display: block; position: static; max-height: 120px;"></div>
-
+			<div class="modal-body">
+				<label>Titolo
+					<input type="text" id="edit-nome" class="campo">
+				</label>
+				<label>Titolo originale
+					<input type="text" id="edit-originale" class="campo">
+				</label>
+				<label for="edit-img">URL copertina</label>
+				<div class="image-input-group">
+					<input type="text" id="edit-img" class="campo">
+					<button type="button" id="btnSearchImgEdit" class="search-btn">Cerca</button>
 				</div>
-
-				<!-- Footer -->
-				<div class="modal-footer">
-					<button id="confirmUpdate" class="save-btn">Salva Modifiche Sium</button>
-					<button id="deleteAnime" class="delete-btn">Elimina</button>
+				<div class="due-colonne">
+					<label>Anno
+						<input type="text" inputmode="numeric" id="edit-anno" class="campo">
+					</label>
+					<label>Episodi
+						<input type="text" inputmode="numeric" id="edit-ep" class="campo">
+					</label>
+					<label>Studio
+						<input type="text" id="edit-studio" class="campo" list="listaStudi" autocomplete="off">
+					</label>
+					<label>Rating, con commento se vuoi
+						<input type="text" id="edit-rating" class="campo" placeholder="7/10 (voglio la stagione 2)">
+					</label>
 				</div>
+				<div class="etichetta">Generi</div>
+				<div id="edit-generi" class="modal-genres"></div>
+				<label>Personaggi, uno per riga
+					<textarea id="edit-personaggi" class="campo" rows="5"></textarea>
+				</label>
 			</div>
-
+			<div class="modal-footer">
+				<button type="button" id="confirmUpdate" class="save-btn">Salva Modifiche Sium</button>
+				<button type="button" id="deleteAnime" class="delete-btn">Elimina</button>
+			</div>
 		</div>
 	</div>
+
+	<datalist id="listaStudi"></datalist>
+	<div id="toast" role="status"></div>
 
 	<script type="module" src="/main.js"></script>
 </body>
